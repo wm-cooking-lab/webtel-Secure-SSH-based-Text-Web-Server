@@ -20,6 +20,9 @@ Ces fonctions ouvrent chacune leur journal respectif pour y ajouter une ligne.
 Comme elles sont amenées à s'exécuter simultanément, on utilise des (m)utexes
 pour empêcher les fichiers d'être ouverts par plusieurs threads à la fois.
 
+Les textes envoyés par le client sont nettoyés avant d'être écrits, pour qu'il ne
+puisse pas ajouter de fausses lignes aux journaux.
+
 :j journaux.nwt
 :m multithreading.nwt
 : structure.nwt

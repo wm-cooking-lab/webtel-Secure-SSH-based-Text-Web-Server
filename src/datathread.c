@@ -1,62 +1,43 @@
 /* Module de gestion des donnees statiques des threads
    Voir documentation dans "datathread.h"
-   (c) P Lalevée */
+   (c) P Lalevée
+   Modifié pour Webtel : les threads terminés sont retirés de la liste. */
 
 #include <stdlib.h>
-#include <stddef.h>
 #include <pthread.h>
 
 #include "datathread.h"
 
-#define VRAI 1
-#define FAUX 0
-
-DataThread *listeDataThread;
-
-static DataThread *lastDataThread;
-
-void initDataThread(void) {
-  if (listeDataThread != NULL) libererDataThread();
-  listeDataThread = lastDataThread = NULL;
-}
+static DataThread *listeDataThread;
 
 DataThread *ajouterDataThread(void) {
-  DataThread *tmp;
-  tmp = (DataThread *) malloc(sizeof(DataThread));
+  DataThread *tmp = calloc(1, sizeof(DataThread));
   if (tmp == NULL) return NULL;
-  tmp->next = NULL;
-  tmp->spec.libre = FAUX;
-  if (listeDataThread == NULL) {
-    listeDataThread = tmp;
-  }
-  else {
-    lastDataThread->next = tmp;
-  }
-  lastDataThread = tmp;
+  atomic_init(&tmp->spec.termine, false);
+  tmp->next = listeDataThread;
+  listeDataThread = tmp;
   return tmp;
 }
 
-int joinDataThread(void) {
-  DataThread *cur = listeDataThread;
-  int nThread = 0;
-  while (cur != NULL) {
-    if (cur->spec.id != 0) {
-      pthread_join(cur->spec.id, NULL);
-      cur->spec.id = 0;
-      nThread++;
-    }
-    cur = cur->next;
-  }
-  return nThread;
+void retirerDataThread(DataThread *element) {
+  DataThread **lien = &listeDataThread;
+  while (*lien != NULL && *lien != element) lien = &(*lien)->next;
+  if (*lien == NULL) return;
+  *lien = element->next;
+  free(element);
 }
 
-void libererDataThread(void) {
-  DataThread *cur, *tmp;
-  cur = listeDataThread;
-  while (cur != NULL) {
-    tmp = cur;
-    cur = cur->next;
-    free(tmp);
+void joinDataThread(bool tous) {
+  DataThread **lien = &listeDataThread;
+  while (*lien != NULL) {
+    DataThread *cur = *lien;
+    if (tous || atomic_load(&cur->spec.termine)) {
+      pthread_join(cur->spec.id, NULL);
+      *lien = cur->next;
+      free(cur);
+    }
+    else {
+      lien = &cur->next;
+    }
   }
-  listeDataThread = lastDataThread = NULL;
 }

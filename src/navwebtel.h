@@ -1,25 +1,29 @@
 #ifndef NAVWEBTEL_INCLUDE_H
 #define NAVWEBTEL_INCLUDE_H
 
-enum nwt_action
-{
-	nwt_RIEN,
-	nwt_DOCUMENT,
-};
+#include <stdatomic.h>
+#include <libssh/libssh.h>
+
+#define TAILLE_MOT_CLEF 32
+#define TAILLE_CHEMIN 64
+#define NB_COMMANDES_MAX 16
 
 struct nwt_commande
 {
-	char mot_clef[32];
-	enum nwt_action type_action;
-	char cible[64];
+	char mot_clef[TAILLE_MOT_CLEF];
+	char cible[TAILLE_CHEMIN];
 };
 
 struct nwt_page
 {
 	char contenu[16384];
-	struct nwt_commande commandes[16];
+	size_t longueur;
+	struct nwt_commande commandes[NB_COMMANDES_MAX];
+	int nb_commandes;
 };
 
-int navwebtel(ssh_channel canal, int id_client);
+// Dialogue avec le client jusqu'à ce qu'il quitte, que la connexion soit perdue
+// ou que *arret devienne vrai
+void navwebtel(ssh_channel canal, int id_client, atomic_bool* arret);
 
 #endif

@@ -1,6 +1,6 @@
 .TH webteld 1 "juin 2024" "École de mines de Saint-Étienne - ISMIN 1ère année" "PROGRAMMATION SYSTÈME - Projet du second semestre"
 .
-.Sh NAME
+.SH NAME
 .B webteld
 - Serveur Webtel
 .
@@ -47,8 +47,8 @@ Seul l'administrateur peut écouter sur les ports privilégiés, de 1 à 1023.
 .br
 Clef privée à utiliser pour chiffrer la communication.
 .br
-Une clef de test est fournie dans le fichier
-.IR rsa.key .
+Pour en créer une :
+.B ssh-keygen -t rsa -b 2048 -m PEM -f rsa.key -N ""
 .
 .SH CLIENT
 Aucun programme client n'est fourni, car Webtel repose sur le protocole SSH
@@ -65,7 +65,7 @@ est installé par défaut sur la plupart des machines.
 .B ./webteld 1234 rsa.key
 .TP
 .PP
-Démarre le serveur avec la clef de test.
+Démarre le serveur avec la clef rsa.key.
 .TP
 .B ssh localhost -p 1234
 .TP
@@ -106,12 +106,5 @@ servies par le serveur.
 .SH AUTEURS
 .PP
 Tao-Kann Martin
-.I <tao-kann.martin@etu.emse.fr>
 .br
-Walid Mouh Mouh 
-.I <walid.mouhmouh@etu.emse.fr>
-.
-.SH GARANTIE 100% ARTISANAT DE NOS RÉGIONS
-.PP
-Les auteurs attestent qu'aucune partie de ce programme ou de sa documentation
-n'est générée par ordinateur.
+Walid Mouh Mouh

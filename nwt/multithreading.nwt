@@ -8,6 +8,7 @@ Plusieurs clients peuvent donc se connecter à la fois.
 Un nouveau thread est créé à chaque connexion d'un client.
 Les données propres à chaque thread sont stockées dans une liste chaînée
 fournie par le module datathread.h; composante du cours de programmation système.
+Le module a été modifié pour retirer de la liste les threads terminés.
 
 La structure la plus importante à transmette est la « session », qui agit comme
 un (s)ocket de communication avec le client.
@@ -18,20 +19,18 @@ Le serveur peut être arrêté avec CTRL-C.
 Le signal d'interruption « SIGINT » est confié à la fonction quitter de (w)ebteld.c
 qui brandit un fanion de manière atomique.
 
-Cependant, il est nécessaire de démarrer une connexion avec un client pour
-débloquer l'appel à accept(2).
-La boucle principale se termine alors et tous les threads sont attendus.
+La boucle principale attend les clients avec poll(2), pendant une demi-seconde
+au plus, avant d'appeler accept(2). Elle peut ainsi vérifier régulièrement
+le fanion, même si aucun client ne se connecte.
 
-Pour cela, il a fallu modifier la fonction joinDataThread pour attendre tous les
-threads de la liste chaînée et non uniquement ceux qui sont déjà déconnectés.
-
-Les clients peuvent ainsi terminer leur navigation, puis le serveur s'arrête.
+Les threads vérifient le même fanion pendant qu'ils attendent une commande.
+Ils déconnectent leur client, puis le serveur s'arrête quand tous sont terminés.
 
 ##Mécanismes de synchronisation
 
 L'accès aux journaux en écriture est protégé par des mutexes.
 En effet, plusieurs threads pourraient en demander l'accès au même moment,
-provoquant l'échec de l'appel à open(2).
+ce qui pourrait mélanger leurs lignes.
 
 :s communication.nwt
 :w structure/webteld.nwt

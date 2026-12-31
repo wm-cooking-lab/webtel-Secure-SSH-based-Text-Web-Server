@@ -1,11 +1,12 @@
 #ifndef DATATHREAD_INCLUDE_H
 #define DATATHREAD_INCLUDE_H
 
-// EDIT TKM : La fonction joinDataThread join tous les threads même ceux encore actifs
-
 /* module datathread : gestion des identites et des donnees specifiques
    des threads crees dynamiquement.
+   Seul le thread principal doit appeler ces fonctions.
 */
+
+#include <stdbool.h>
 
 /* donnees specifiques */
 #include "dataspec.h"
@@ -17,33 +18,22 @@ typedef struct DataThread_t {
                                  sinon NULL */
 } DataThread;
 
-/* variable globale : tete de la liste */
-extern DataThread *listeDataThread;
-
 /*
-  initialise la liste.
-  si elle n'est pas vide, elle appelle libererDataThread
-*/
-void initDataThread(void);
-
-/*
-  ajoute un element DataThread alloué avec malloc() dans la liste et
+  ajoute un element DataThread alloue avec malloc() dans la liste et
   le retourne (ou NULL si erreur).
 */
-DataThread *ajouterDataThread();
+DataThread *ajouterDataThread(void);
 
 /*
-  parcourt la liste pour savoir si des threads sont termines, en testant
-  le champ termine de chaque element.
-  pour chaque thread, la fonction appelle pthread_join() et
-  met la valeur 0 dans l'identifiant, pour le marquer 'a supprimer'.
-  TO DO: suppression des elements 'a supprimer'
+  retire de la liste et libere un element dont le thread n'a pas pu demarrer.
 */
-int joinDataThread(void);
+void retirerDataThread(DataThread *element);
 
 /*
-  libere la memoire allouee
+  appelle pthread_join() sur les threads, puis les retire de la liste.
+  si tous vaut false, seuls les threads deja termines sont concernes et
+  la fonction ne bloque pas. sinon, elle attend la fin de tous les threads.
 */
-void libererDataThread(void);
+void joinDataThread(bool tous);
 
 #endif

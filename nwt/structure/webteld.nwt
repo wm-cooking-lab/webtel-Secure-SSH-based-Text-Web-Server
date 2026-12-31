@@ -19,7 +19,7 @@ unique des clients tout au long de l'exécution du serveur.
 Cette fonction est appelée dans un nouveau (t)hread à chaque nouvelle connexion
 d'un client.
 
-Elle déroule les échanges prévus par le protocole SSH :
+Elle s'appuie sur la fonction negocier, qui déroule les échanges prévus par le protocole SSH :
 
 - Échange de clefs;
 - Authentification;
@@ -40,7 +40,7 @@ La connexion est (j)ournalisée.
 La bibliothèque libssh permet de récupérer le descripteur de fichier associé
 à son socket de communication brut.
 On met à profit cette fonctionnalité pour récupérer l'adresse IP du client
-avec les fonctions standard que sont getpeername et inet_ntop.
+avec les fonctions standard que sont getpeername et getnameinfo.
 
 L'adresse IP convertie en chaîne de caractères lisible par un humain
 est transmise au (j)ournal.

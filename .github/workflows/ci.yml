@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: standard
+            flags: -g -O2 -Werror
+          - name: memory checks
+            flags: -g -O1 -fsanitize=address,undefined
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y libssh-dev
+      - run: make test CFLAGS="${{ matrix.flags }}"

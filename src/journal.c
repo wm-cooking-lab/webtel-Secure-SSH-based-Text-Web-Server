@@ -1,78 +1,67 @@
 #include <time.h>
 #include <pthread.h>
-#include <fcntl.h>
-#include <unistd.h>
 #include <stdio.h>
-#include <string.h>
 
 #include "journal.h"
 
-const int OPEN_FANIONS = O_WRONLY | O_CREAT | O_APPEND;
-const short OPEN_MODE = 0644;
+static pthread_mutex_t lock_connexions = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t lock_commandes = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t lock_pages = PTHREAD_MUTEX_INITIALIZER;
 
-static void horodater(char* hd)
+static void horodater(char* hd, size_t taille)
 {
-	time_t ts;
-       	time(&ts);
-	struct tm *horodatage = localtime(&ts);
-	sprintf
-	(
-		hd,
-		"\"%d-%02d-%02d\",\"%02d:%02d:%02d\",\"PARIS\"",
-		horodatage->tm_year+1900,
-		horodatage->tm_mon+1,
-		horodatage->tm_mday,
-		horodatage->tm_hour,
-		horodatage->tm_min,
-		horodatage->tm_sec
-	);
-	return;
+	time_t ts = time(NULL);
+	struct tm horodatage;
+	localtime_r(&ts, &horodatage);
+	if (strftime(hd, taille, "\"%Y-%m-%d\",\"%H:%M:%S\",\"%Z\"", &horodatage) == 0)
+	{
+		hd[0] = '\0';
+	}
+}
+
+// Écrit un champ CSV fourni par le client : les guillemets sont doublés et les
+// caractères de contrôle remplacés, pour qu'il ne puisse pas falsifier le journal
+static void ecrire_champ(FILE* fichier, const char* texte)
+{
+	fputs(",\"", fichier);
+	for (; texte != NULL && *texte != '\0'; texte++)
+	{
+		unsigned char c = (unsigned char)*texte;
+		if (c == '"') fputs("\"\"", fichier);
+		else fputc((c < 32 || c == 127) ? '?' : c, fichier);
+	}
+	fputc('"', fichier);
+}
+
+static void ajouter_ligne(const char* journal, pthread_mutex_t* verrou, int id_client, const char* champs[], int nb_champs)
+{
+	char hd[64];
+	horodater(hd, sizeof hd);
+
+	pthread_mutex_lock(verrou);
+	FILE* fichier = fopen(journal, "a");
+	if (fichier == NULL)
+	{
+		perror(journal);
+	}
+	else
+	{
+		fprintf(fichier, "\"%d\",%s", id_client, hd);
+		for (int i = 0; i < nb_champs; i++) ecrire_champ(fichier, champs[i]);
+		fputc('\n', fichier);
+		fclose(fichier);
+	}
+	pthread_mutex_unlock(verrou);
 }
 
 void journaliser_connexion(int id_client, const char* utilisateur, const char* bannière, const char* ip)
 {
-	pthread_mutex_lock(&lock_connexions);
-	int df = open("connexions.csv", OPEN_FANIONS, OPEN_MODE);
-	if(df < 0)
-	{
-		fprintf(stderr, "Erreur : open(2)\n");
-		return;
-	}
-	char hd[64];
-	horodater(hd);
-	dprintf
-	(
-		df,
-		"\"%d\",%s,\"%s\",\"%s\",\"%s\"\n",
-		id_client,
-		hd,
-		ip, utilisateur, bannière
-	);
-	close(df);
-	pthread_mutex_unlock(&lock_connexions);
-	return;
+	const char* champs[] = { ip, utilisateur, bannière };
+	ajouter_ligne("connexions.csv", &lock_connexions, id_client, champs, 3);
 }
 
 void journaliser(enum type_journal tj, int id_client, const char* action)
 {
-	char journal[64];
-	strcpy(journal,(tj == JOURNAL_COMMANDE) ? "commandes.csv" : "pages.csv");
-	pthread_mutex_lock((tj == JOURNAL_COMMANDE) ? &lock_commandes : &lock_pages);
-	int df = open(journal, OPEN_FANIONS, OPEN_MODE);
-	if(df < 0)
-	{
-		fprintf(stderr, "Erreur : open(2)\n");
-		return;
-	}
-	char hd[64];
-	horodater(hd);
-	dprintf
-	(
-		df,
-		"\"%d\",%s,\"%s\"\n",
-		id_client, hd, action
-	);
-	close(df);
-	pthread_mutex_unlock((tj == JOURNAL_COMMANDE) ? &lock_commandes : &lock_pages);
-	return;
+	if (tj == JOURNAL_COMMANDE) ajouter_ligne("commandes.csv", &lock_commandes, id_client, &action, 1);
+	else ajouter_ligne("pages.csv", &lock_pages, id_client, &action, 1);
 }

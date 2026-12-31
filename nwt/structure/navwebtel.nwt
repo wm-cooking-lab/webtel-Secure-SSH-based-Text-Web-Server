@@ -26,12 +26,13 @@ Elle s'occupe également de recopier l'entrée sur la sortie, provoquant un « �
 qui permet à l'utilisateur de voir ce qu'il tape tout en lui confirmant la bonne
 réception de chaque caractère.
 
-Cette fonction pourrait être améliorée pour prendre en charge le retour arrière.
+Le retour arrière est pris en charge et les caractères en trop sont ignorés.
+Si la connexion est perdue, la fonction le signale pour terminer la session.
 
 ##fonction nwt_extraire_page
 
 Cette fonction ouvre le fichier de la page demandée et l'analyse.
-Le fichier est ouvert en lecture seule donc les accès simultanés de posent pas
+Le fichier est ouvert en lecture seule donc les accès simultanés ne posent pas
 de problème.
 
 La page est stockée dans une structure conçue à cet effet pour être utilisable
@@ -39,10 +40,10 @@ par le reste du programme.
 
 ##fonction nwt_extraire_commande
 
-Les commandes ont également sur structure ad-hoc et sont analysées par cette fonction.
-Elles prennent ensuite place dans le talbeau de commandes de la structure de page.
+Les commandes ont également une structure ad-hoc et sont analysées par cette fonction.
+Elles prennent ensuite place dans le tableau de commandes de la structure de page.
 
-##fonction nwt_formater_titre
+##fonction nwt_ajouter_titre
 
 On compte ici le nombre de caractères « dièze » qui préfixent une ligne pour en
 déduire le niveau d'indentation et les effets à appliquer.
