@@ -42,20 +42,25 @@ taper() { # envoie chaque argument après une courte pause
 # Vrai si la visite s'est bien terminée et que le serveur y a survécu
 survit() { contient "$1" "Déconnexion." && sleep 0.3 && en_vie; }
 contient() { grep -qaF -- "$2" <<< "$1"; }
+absent() { ! contient "$1" "$2"; }
 en_vie() { kill -0 "$serveur" 2>/dev/null; }
 arrete() { ! en_vie; }
 journal_court() { en_vie && [ "$(wc -l < commandes.csv)" -lt 50 ]; }
+
+demarrer() { # demarrer [VARIABLE=valeur...]
+	env "$@" "$racine/webteld" "$port" rsa.key > serveur.log 2>&1 &
+	serveur=$!
+	for _ in $(seq 50); do
+		grep -q "l'écoute" serveur.log && break
+		sleep 0.1
+	done
+}
 
 # Le serveur lit nwt/ et écrit ses journaux dans le dossier courant
 cp -r "$racine/nwt" "$dossier/"
 cd "$dossier" || exit 1
 ssh-keygen -q -t rsa -b 2048 -m PEM -f rsa.key -N ""
-"$racine/webteld" "$port" rsa.key > serveur.log 2>&1 &
-serveur=$!
-for _ in $(seq 50); do
-	grep -q "l'écoute" serveur.log && break
-	sleep 0.1
-done
+demarrer
 
 sortie=$(taper 'd\r' 'H\r' 'Q\r' | client alice)
 verifier "navigation vers la documentation" contient "$sortie" "-documentation.nwt-"
@@ -101,7 +106,27 @@ done
 verifier "arrêt avec CTRL-C, même avec un client connecté" arrete
 wait "$serveur"
 verifier "code de retour nul" [ $? -eq 0 ]
+
+# Limites : deux clients au plus, deux secondes d'inactivité
+demarrer WEBTEL_CLIENTS_MAX=2 WEBTEL_INACTIVITE=2
+(sleep 6 | client erin > erin.txt) &
+(taper '' '' '' '' '' 'H\r' '' '' '' '' '' 'Q\r' | client frank > frank.txt) &
+sleep 1.2
+sortie=$(taper 'Q\r' | client gina)
+verifier "troisième client refusé" grep -q "Client refusé" serveur.log
+verifier "le client refusé ne voit pas le site" absent "$sortie" "index.nwt"
+sleep 3
+verifier "client inactif déconnecté" contient "$(cat erin.txt)" "Déconnexion pour inactivité."
+verifier "client actif conservé" absent "$(cat frank.txt)" "inactivité"
+sortie=$(taper 'Q\r' | client gina)
+verifier "place libérée après un départ" contient "$sortie" "Déconnexion."
+kill -INT "$serveur"
+wait "$serveur"
+verifier "arrêt propre avec les limites" [ $? -eq 0 ]
 serveur=
+
+WEBTEL_CLIENTS_MAX=abc "$racine/webteld" "$port" rsa.key > /dev/null 2>&1
+verifier "réglage invalide refusé" [ $? -eq 1 ]
 
 if [ "$echecs" -gt 0 ]; then
 	echo "$echecs échec(s). Journal du serveur :"

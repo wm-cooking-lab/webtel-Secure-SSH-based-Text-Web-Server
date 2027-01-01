@@ -25,8 +25,8 @@ constitue un serveur Webtel.
 Il écoute sur le port fourni en argument puis attend que des clients se connectent.
 .br
 Il s'agit d'un serveur mutithread à modèle dynamique. Ainsi, plusieurs clients
-peuvent être connectés à la fois, la seule limite réside dans les ressources de
-l'ordinateur.
+peuvent être connectés à la fois, dans la limite fixée par
+.BR WEBTEL_CLIENTS_MAX .
 .br
 .B webteld
 doit être exécuté depuis son propre dossier. 
@@ -49,6 +49,17 @@ Clef privée à utiliser pour chiffrer la communication.
 .br
 Pour en créer une :
 .B ssh-keygen -t rsa -b 2048 -m PEM -f rsa.key -N ""
+.
+.SH ENVIRONNEMENT
+.TP
+.B WEBTEL_CLIENTS_MAX
+Nombre maximal de clients connectés en même temps, 100 par défaut.
+Les suivants sont refusés.
+.
+.TP
+.B WEBTEL_INACTIVITE
+Durée en secondes après laquelle un client qui ne tape rien est déconnecté,
+300 par défaut.
 .
 .SH CLIENT
 Aucun programme client n'est fourni, car Webtel repose sur le protocole SSH

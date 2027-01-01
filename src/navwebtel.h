@@ -22,8 +22,8 @@ struct nwt_page
 	int nb_commandes;
 };
 
-// Dialogue avec le client jusqu'à ce qu'il quitte, que la connexion soit perdue
-// ou que *arret devienne vrai
-void navwebtel(ssh_channel canal, int id_client, atomic_bool* arret);
+// Dialogue avec le client jusqu'à ce qu'il quitte, que la connexion soit perdue,
+// que *arret devienne vrai ou que rien ne soit tapé pendant inactivite_s secondes
+void navwebtel(ssh_channel canal, int id_client, atomic_bool* arret, int inactivite_s);
 
 #endif

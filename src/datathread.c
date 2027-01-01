@@ -41,3 +41,9 @@ void joinDataThread(bool tous) {
     }
   }
 }
+
+int compterDataThread(void) {
+  int nombre = 0;
+  for (DataThread *cur = listeDataThread; cur != NULL; cur = cur->next) nombre++;
+  return nombre;
+}

@@ -13,6 +13,11 @@ Le module a été modifié pour retirer de la liste les threads terminés.
 La structure la plus importante à transmette est la « session », qui agit comme
 un (s)ocket de communication avec le client.
 
+##Limites
+
+Le serveur accepte 100 clients à la fois et refuse les suivants.
+Un client qui ne tape rien pendant 5 minutes est déconnecté, ce qui libère sa place.
+
 ##Arrêt du serveur
 
 Le serveur peut être arrêté avec CTRL-C.

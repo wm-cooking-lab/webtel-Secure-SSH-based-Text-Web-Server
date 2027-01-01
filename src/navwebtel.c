@@ -1,6 +1,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #include "navwebtel.h"
 #include "journal.h"
@@ -95,11 +96,26 @@ static int ecrire(ssh_channel canal, const char* texte, size_t taille)
 	return ssh_channel_write(canal, texte, (uint32_t)taille) == (int)taille ? 0 : -1;
 }
 
-// Lit un caractère. Retourne -1 si la connexion est perdue ou si le serveur s'arrête
-static int lire_caractere(ssh_channel canal, char* c, atomic_bool* arret)
+static time_t secondes(void)
 {
+	struct timespec t;
+	clock_gettime(CLOCK_MONOTONIC, &t); // insensible aux changements d'heure
+	return t.tv_sec;
+}
+
+// Lit un caractère. Retourne -1 si la connexion est perdue, si le serveur s'arrête
+// ou si le client ne tape rien pendant inactivite_s secondes
+static int lire_caractere(ssh_channel canal, char* c, atomic_bool* arret, int inactivite_s)
+{
+	static const char inactif[] = "\r\nDéconnexion pour inactivité.\r\n";
+	time_t debut = secondes();
 	while (!atomic_load(arret))
 	{
+		if (secondes() - debut >= inactivite_s)
+		{
+			ecrire(canal, inactif, sizeof inactif - 1);
+			return -1;
+		}
 		int n = ssh_channel_read_timeout(canal, c, 1, 0, ATTENTE_LECTURE_MS);
 		if (n == 1) return 0;
 		if (n == SSH_ERROR || ssh_channel_is_eof(canal) || !ssh_channel_is_open(canal)) return -1;
@@ -108,12 +124,12 @@ static int lire_caractere(ssh_channel canal, char* c, atomic_bool* arret)
 }
 
 // Lit une ligne validée par Entrée. Les caractères en trop sont ignorés.
-// Retourne -1 si la connexion est perdue ou si le serveur s'arrête
-static int lire_ligne(ssh_channel canal, char* ligne, size_t taille, atomic_bool* arret)
+// Retourne -1 si la session doit se terminer
+static int lire_ligne(ssh_channel canal, char* ligne, size_t taille, atomic_bool* arret, int inactivite_s)
 {
 	size_t longueur = 0;
 	char c;
-	while (lire_caractere(canal, &c, arret) == 0)
+	while (lire_caractere(canal, &c, arret, inactivite_s) == 0)
 	{
 		if (c == '\r' || c == '\n')
 		{
@@ -151,7 +167,7 @@ static const char* chercher_cible(const struct nwt_page* page, const char* requ�
 	return strcmp(requête, "H") == 0 ? PAGE_ACCUEIL : NULL;
 }
 
-void navwebtel(ssh_channel canal, int id_client, atomic_bool* arret)
+void navwebtel(ssh_channel canal, int id_client, atomic_bool* arret, int inactivite_s)
 {
 	static const char adieu[] = "Déconnexion.\r\n";
 	static const char inconnue[] = "Commande inconnue.\r\n";
@@ -169,7 +185,7 @@ void navwebtel(ssh_channel canal, int id_client, atomic_bool* arret)
 		while (cible == NULL)
 		{
 			char requête[64];
-			if (lire_ligne(canal, requête, sizeof requête, arret) < 0) return;
+			if (lire_ligne(canal, requête, sizeof requête, arret, inactivite_s) < 0) return;
 			journaliser(JOURNAL_COMMANDE, id_client, requête);
 			printf("%d> COMMANDE %s\n", id_client, requête);
 			if (strcmp(requête, "Q") == 0)

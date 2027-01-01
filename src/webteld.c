@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include <stdatomic.h>
+#include <stdlib.h>
 #include <string.h>
 #include <poll.h>
 #include <pthread.h>
@@ -16,6 +17,26 @@
 
 #define ATTENTE_CLIENT_MS 500
 #define DELAI_CONNEXION_S 10 // temps laissé au client pour chaque étape de la connexion
+
+// Réglages, modifiables par des variables d'environnement avant le démarrage
+static int clients_max = 100;  // WEBTEL_CLIENTS_MAX
+static int inactivite_s = 300; // WEBTEL_INACTIVITE, en secondes
+
+// Remplace *valeur par la variable d'environnement, si elle existe. Retourne -1 si elle est invalide
+static int lire_reglage(const char* nom, int* valeur)
+{
+	const char* texte = getenv(nom);
+	if (texte == NULL) return 0;
+	char* fin;
+	long n = strtol(texte, &fin, 10);
+	if (fin == texte || *fin != '\0' || n < 1 || n > 100000)
+	{
+		fprintf(stderr, "%s doit être un entier entre 1 et 100000\n", nom);
+		return -1;
+	}
+	*valeur = (int)n;
+	return 0;
+}
 
 // Gestion du signal d'interruption
 static atomic_bool arret = false;
@@ -159,7 +180,7 @@ static void* session_client(void* arg)
 		printf("%d> Connexion ajoutée au journal.\n", spec->id_client);
 
 		// Démarrage de l'application
-		navwebtel(canal, spec->id_client, &arret);
+		navwebtel(canal, spec->id_client, &arret, inactivite_s);
 
 		ssh_channel_send_eof(canal);
 		ssh_channel_close(canal);
@@ -202,6 +223,12 @@ static void accueillir_client(ssh_bind sshbind, int id_client)
 		ssh_free(session);
 		return;
 	}
+	if (compterDataThread() >= clients_max)
+	{
+		fprintf(stderr, "%d> Client refusé : %d clients sont déjà connectés.\n", id_client, clients_max);
+		ssh_free(session); // ferme la connexion
+		return;
+	}
 	long delai = DELAI_CONNEXION_S;
 	ssh_options_set(session, SSH_OPTIONS_TIMEOUT, &delai);
 
@@ -227,6 +254,10 @@ int main(int argc, char **argv)
 	if (argc != 3)
 	{
 		fprintf(stderr, "Usage : %s PORT FICHIER_CLEF\n", argv[0]);
+		return 1;
+	}
+	if (lire_reglage("WEBTEL_CLIENTS_MAX", &clients_max) < 0 || lire_reglage("WEBTEL_INACTIVITE", &inactivite_s) < 0)
+	{
 		return 1;
 	}
 
@@ -261,8 +292,9 @@ int main(int argc, char **argv)
 	while (!atomic_load(&arret)) // Boucle principale, arrêtée par CTRL-C
 	{
 		// L'attente est limitée pour pouvoir vérifier régulièrement la demande d'arrêt
-		if (poll(&ecoute, 1, ATTENTE_CLIENT_MS) > 0) accueillir_client(sshbind, id_client++);
-		joinDataThread(false);
+		int demande = poll(&ecoute, 1, ATTENTE_CLIENT_MS);
+		joinDataThread(false); // libère les places des clients partis
+		if (demande > 0) accueillir_client(sshbind, id_client++);
 	}
 
 	printf("\nArrêt du serveur demandé, déconnexion des clients.\n");

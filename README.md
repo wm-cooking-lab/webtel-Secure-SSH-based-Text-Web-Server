@@ -73,7 +73,7 @@ flowchart TD
 
 - **The site is public.** The server accepts every user name without a password. SSH encrypts the traffic but does not restrict who can read the pages.
 - **Visitors are logged.** `connexions.csv` stores their IP address, user name and SSH client. `commandes.csv` and `pages.csv` store what they type and read.
-- **There is no limit on the number of visitors.** Add one before exposing the server to the internet.
+- **Visitors are limited.** The server accepts 100 visitors at a time and disconnects those who type nothing for 5 minutes. Set `WEBTEL_CLIENTS_MAX` and `WEBTEL_INACTIVITE` (in seconds) before starting it to change these limits.
 - **Keep `rsa.key` private.** Git ignores it.
 
 ## Tests

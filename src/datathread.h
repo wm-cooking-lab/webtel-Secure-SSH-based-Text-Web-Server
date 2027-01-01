@@ -36,4 +36,9 @@ void retirerDataThread(DataThread *element);
 */
 void joinDataThread(bool tous);
 
+/*
+  retourne le nombre de threads de la liste.
+*/
+int compterDataThread(void);
+
 #endif
