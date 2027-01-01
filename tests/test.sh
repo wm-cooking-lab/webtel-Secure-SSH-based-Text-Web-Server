@@ -110,14 +110,15 @@ verifier "code de retour nul" [ $? -eq 0 ]
 # Limites : deux clients au plus, deux secondes d'inactivité
 demarrer WEBTEL_CLIENTS_MAX=2 WEBTEL_INACTIVITE=2
 (sleep 6 | client erin > erin.txt) &
-(taper '' '' '' '' '' 'H\r' '' '' '' '' '' 'Q\r' | client frank > frank.txt) &
+(taper 'H\r' '' '' '' 'H\r' '' '' '' 'H\r' '' '' '' 'H\r' '' '' '' 'Q\r' | client frank > frank.txt) &
+frank=$!
 sleep 1.2
 sortie=$(taper 'Q\r' | client gina)
 verifier "troisième client refusé" grep -q "Client refusé" serveur.log
 verifier "le client refusé ne voit pas le site" absent "$sortie" "index.nwt"
-sleep 3
+wait "$frank"
 verifier "client inactif déconnecté" contient "$(cat erin.txt)" "Déconnexion pour inactivité."
-verifier "client actif conservé" absent "$(cat frank.txt)" "inactivité"
+verifier "client actif conservé" contient "$(cat frank.txt)" "Déconnexion."
 sortie=$(taper 'Q\r' | client gina)
 verifier "place libérée après un départ" contient "$sortie" "Déconnexion."
 kill -INT "$serveur"

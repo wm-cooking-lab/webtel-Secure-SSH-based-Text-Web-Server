@@ -96,11 +96,11 @@ static int ecrire(ssh_channel canal, const char* texte, size_t taille)
 	return ssh_channel_write(canal, texte, (uint32_t)taille) == (int)taille ? 0 : -1;
 }
 
-static time_t secondes(void)
+static long long millisecondes(void)
 {
 	struct timespec t;
 	clock_gettime(CLOCK_MONOTONIC, &t); // insensible aux changements d'heure
-	return t.tv_sec;
+	return t.tv_sec * 1000LL + t.tv_nsec / 1000000;
 }
 
 // Lit un caractère. Retourne -1 si la connexion est perdue, si le serveur s'arrête
@@ -108,10 +108,10 @@ static time_t secondes(void)
 static int lire_caractere(ssh_channel canal, char* c, atomic_bool* arret, int inactivite_s)
 {
 	static const char inactif[] = "\r\nDéconnexion pour inactivité.\r\n";
-	time_t debut = secondes();
+	long long debut = millisecondes();
 	while (!atomic_load(arret))
 	{
-		if (secondes() - debut >= inactivite_s)
+		if (millisecondes() - debut >= inactivite_s * 1000LL)
 		{
 			ecrire(canal, inactif, sizeof inactif - 1);
 			return -1;
