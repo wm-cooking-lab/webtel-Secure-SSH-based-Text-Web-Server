@@ -1,6 +1,6 @@
 # WebTel
 
-[![CI](https://github.com/wm-cooking-lab/webtel-Secure-SSH-based-Text-Web-Server/actions/workflows/ci.yml/badge.svg)](https://github.com/wm-cooking-lab/webtel-Secure-SSH-based-Text-Web-Server/actions/workflows/ci.yml)
+[![CI](https://github.com/wm-cooking-lab/webtel/actions/workflows/ci.yml/badge.svg)](https://github.com/wm-cooking-lab/webtel/actions/workflows/ci.yml)
 
 A small text-only website that you visit with SSH instead of a browser. The server is written in C with POSIX threads and [libssh](https://www.libssh.org/).
 
